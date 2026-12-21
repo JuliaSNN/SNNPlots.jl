@@ -43,7 +43,7 @@ end
 
 function vecplot(p, sym::Vector{Symbol}; interval=nothing, ylabel="", title="", kwargs...)
     if _backend == :Plots
-        ax = plot(; xlabel = "Time (s)", ylabel = ylabel, title = title)
+        ax = plot(; xlabel = "Time (ms)", ylabel = ylabel, title = title)
         for s in sym
             vecplot!(ax, p, s; interval, label = string(s), kwargs...)
         end
@@ -52,7 +52,7 @@ function vecplot(p, sym::Vector{Symbol}; interval=nothing, ylabel="", title="", 
     elseif _backend == :Makie
         f = Figure()
         ax = Axis(f[1, 1],
-            xlabel = "Time (s)";
+            xlabel = "Time (ms)";
             ylabel ,
             title 
         )
@@ -68,7 +68,7 @@ function vecplot(P::Array, sym::Symbol; interval = nothing, ylabel = "", kwargs.
     N = length(P)
     f = Figure(size = (600, 300N))
     for (k, p) in enumerate(P)
-        ax = Axis(f[k, 1]; xlabel = "Time (s)", ylabel, title = string(p.name))
+        ax = Axis(f[k, 1]; xlabel = "Time (ms)", ylabel, title = string(p.name))
         vecplot!(ax, p, sym; interval, kwargs...)
     end
     return f
@@ -215,11 +215,11 @@ function vecplot!(
     if _backend == :Plots
         return plot!(
             ax,
-            r ./ 1000,
+            r,
             y' .* factor,
             ribbon = ribbon,
             leg = :none,
-            xaxis = ("t", extrema(r ./ 1000)),
+            xaxis = ("Time (ms)", extrema(r)),
             yaxis = (string(sym), extrema(y));
             lw = 3,
             kwargs...,
@@ -248,7 +248,6 @@ function vecplot!(
             )
         end
 
-        ax.xticks = (range(extrema(r)...,6), string.(round.(range((extrema(r)./1000)..., 6), digits=2)))
         return plt
     end
 end
@@ -257,7 +256,7 @@ function vecplot(P, syms::Array; interval = nothing, kwargs...)
     N = length(syms)
     f = Figure(size = (600, 300N))
     for (k, sym) in enumerate(syms)
-        ax = Axis(f[k, 1]; xlabel = "Time (s)", ylabel = string(sym))
+        ax = Axis(f[k, 1]; xlabel = "Time (ms)", ylabel = string(sym))
         vecplot!(ax, P, sym; interval, kwargs...)
     end
     return f
@@ -277,7 +276,7 @@ function raster_firing(model; path = nothing, τ = 20ms, every = 1)
         r,
         fr_average,
         labels = hcat(labels...),
-        xlabel = "Time (s)",
+        xlabel = "Time (ms)",
         ylabel = "Firing rate (Hz)",
     )
     presults = plot(pr, pf, layout = (2, 1))
