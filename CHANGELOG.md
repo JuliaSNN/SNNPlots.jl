@@ -1,6 +1,6 @@
 # SNNPlots changelog
 
-## Unreleased
+## 1.1.0
 
 - `raster` and `raster!` accept spike trains of `Float32` or `Float64` (any `AbstractVector{<:AbstractVector{<:Real}}`),
   and draw the spike times in `Float64`. Population rasters read the spikes with `SNNModels.spiketimes(Float64, pop)`
