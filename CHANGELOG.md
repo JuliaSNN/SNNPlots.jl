@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- `raster` and `raster!` accept spike trains of `Float32` or `Float64` (any `AbstractVector{<:AbstractVector{<:Real}}`),
+  and draw the spike times in `Float64`. Population rasters read the spikes with `SNNModels.spiketimes(Float64, pop)`
+  when the installed SNNModels has it (`Float32` otherwise). A `Float32` time is rounded to 0.25 ms at 2100 s and to 8 ms at
+  24 h; before, a `Float64` train was a `MethodError`.
 - `vecplot` time axis is in milliseconds, consistent with `raster` and SNNModels: the x label reads "Time (ms)"
   and the fixed seconds-relabelled ticks (and the Plots-backend division by 1000) are removed.
   Fixes JuliaSNN/SpikingNeuralNetworks.jl#41.
