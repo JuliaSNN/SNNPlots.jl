@@ -43,6 +43,10 @@ SNNModels.@load_units
         sim!([P]; duration = 100ms)
         fig, ax, plt = vecplot(P, [:v])
         @test plt.label[] == "v"
+        @test ax.xlabel[] == "Time (ms)"                     # ms, as raster and SNNModels
+        @test ax.xticks[] == Makie.automatic                 # no seconds-relabelled ticks
+        fig2, ax2, _ = vecplot(P, :v; interval = 0:1:50ms)
+        @test ax2.xlabel[] == "Time (ms)"
         @test vecplot([P, P], :v) isa Figure
         @test vecplot(P, Any[:v, :w]) isa Figure            # one panel per symbol
         @test vecplot(P, [:v, :w]) isa Makie.FigureAxisPlot  # all symbols in one axis

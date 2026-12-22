@@ -1,5 +1,11 @@
 # SNNPlots changelog
 
+## Unreleased
+
+- `vecplot` time axis is in milliseconds, consistent with `raster` and SNNModels: the x label reads "Time (ms)"
+  and the fixed seconds-relabelled ticks (and the Plots-backend division by 1000) are removed.
+  Fixes JuliaSNN/SpikingNeuralNetworks.jl#41.
+
 ## 1.0.0
 
 Requires SNNModels 2 (compat `SNNModels = "2"`); first 1.x release (previous registered version 0.2.11).
