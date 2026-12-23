@@ -1,7 +1,20 @@
 import SNNModels: resample_spikes
 
+# One vector of spike times (ms) per neuron, `Float32` or `Float64` (`SNNModels.Spiketimes` is the
+# `Float32` case). Spike times are plotted in `Float64`: a `Float32` time is rounded to 0.25 ms at
+# 2100 s and to 8 ms at 24 h.
+const SpikeTrainsLike = AbstractVector{<:AbstractVector{<:Real}}
+
+# Spike times of a population or stimulus, in `Float64` when SNNModels records them in
+# `Float64` (`spiketimes(Float64, p; interval)`), in its default precision otherwise.
+function _recorded_trains(p; interval = nothing)
+    applicable(SNNModels.spiketimes, Float64, p) &&
+        return SNNModels.spiketimes(Float64, p; interval)
+    return SNNModels.spiketimes(p; interval)
+end
+
 """
-    raster(spiketimes::Spiketimes, t = nothing; markersize = 1)
+    raster(spiketimes::AbstractVector{<:AbstractVector{<:Real}}, t = nothing; markersize = 1)
     raster(P, t = nothing; kwargs...)
 
 Raster plot of spike times in a new Makie figure. Returns a `Makie.FigureAxisPlot`
@@ -9,10 +22,9 @@ Raster plot of spike times in a new Makie figure. Returns a `Makie.FigureAxisPlo
 
 Two methods:
 
-- `raster(spiketimes, t; markersize)`: `spiketimes` is a `Spiketimes`
-  (`Vector{Vector{Float32}}`, one vector of spike times in ms per neuron, as returned by
-  `spiketimes(pop)`). `t` is the time window `[t_start, t_end]` in ms (default
-  `[0, latest spike]`). Neuron `n` is drawn on row `n`. Spike times are plotted in ms and the axis
+- `raster(spiketimes, t; markersize)`: `spiketimes` holds one vector of spike times in ms per neuron
+  (`Float32` or `Float64`, e.g. a `Spiketimes` as returned by `spiketimes(pop)`). `t` is the time
+  window `[t_start, t_end]` in ms (default `[0, latest spike]`). Neuron `n` is drawn on row `n`. Spike times are plotted in ms and the axis
   is labelled "Time (ms)". (Up to SNNPlots 0.2.10 `markersize` was positional and the label read
   "Time (s)".)
 - `raster(P, t; kwargs...)`: `P` is a population, a stimulus, or a `NamedTuple` of them (for
@@ -34,7 +46,7 @@ fig, ax, plt = SNN.raster(E, 0:1s)       # population method, time axis in s
 fig2, ax2, plt2 = SNN.raster(SNN.spiketimes(E))  # Spiketimes method
 ```
 """
-function raster(spiketimes::Spiketimes, t = nothing, _markersize = 1; markersize = _markersize)
+function raster(spiketimes::SpikeTrainsLike, t = nothing, _markersize = 1; markersize = _markersize)
     t = isnothing(t) ? [0, maximum(vcat(spiketimes...))] : t
     X, Y = _raster(spiketimes, t)
     X, Y = resample_spikes(X, Y)
@@ -55,7 +67,7 @@ function raster(spiketimes::Spiketimes, t = nothing, _markersize = 1; markersize
 end
 
 """
-    raster!(ax::Axis, spiketimes::Spiketimes, t = nothing; markersize = 1, order = nothing, kwargs...)
+    raster!(ax::Axis, spiketimes::AbstractVector{<:AbstractVector{<:Real}}, t = nothing; markersize = 1, order = nothing, kwargs...)
     raster!(ax, P, t = nothing; interval = nothing, populations = nothing, names = nothing,
             every = 1, markersize = 1, order = [], kwargs...)
 
@@ -97,7 +109,7 @@ ax = Axis(fig[1, 1], xlabel = "Time (s)")
 raster!(ax, (; E, I), 0:1s)
 ```
 """
-function raster!(ax::Axis, spiketimes::Spiketimes, t = nothing; markersize=1, order=nothing, kwargs...)
+function raster!(ax::Axis, spiketimes::SpikeTrainsLike, t = nothing; markersize=1, order=nothing, kwargs...)
     t = isnothing(t) ? [0, maximum(vcat(spiketimes...))] : t
     order = isnothing(order) ? eachindex(spiketimes) : order
 
@@ -154,7 +166,7 @@ function raster!(
     t = isnothing(t) ? interval : t
     if isnothing(populations)
         y0 = Int32[0]
-        X = Float32[]
+        X = Float64[]
         Y = Float32[]
         user_names = names
         names = Vector{String}()
@@ -207,8 +219,8 @@ function _raster_populations(
     t = nothing;
     populations::Vector{T},
 ) where {T<:AbstractVector}
-    all_spiketimes = spiketimes(p)
-    x, y = Float32[], Float32[]
+    all_spiketimes = _recorded_trains(p)
+    x, y = Float64[], Float32[]
     y0 = Int32[0]
     for pop in populations
         spiketimes_pop = all_spiketimes[pop] ## population spiketimes
@@ -225,9 +237,9 @@ function _raster_populations(
     return x, y, y0
 end
 
-function _raster(spiketimes::Spiketimes, t = nothing; order = [])
+function _raster(spiketimes::SpikeTrainsLike, t = nothing; order = [])
     t = isnothing(t) ? nothing : t[[1, end]]
-    X, Y = Float32[], Float32[]
+    X, Y = Float64[], Float32[]
     order = isempty(order) ? eachindex(spiketimes) : order
     for n in order
         for st in spiketimes[n]
@@ -251,7 +263,7 @@ function _raster(
 ) where {T<:Union{AbstractPopulation,AbstractStimulus}}
     !haskey(p.records, :fire) && @error "No fire record found in population $(p.name)"
     interval = typeof(interval) <: AbstractRange ? interval[[1, end]] : interval
-    st = SNNModels.spiketimes(p; interval)
+    st = _recorded_trains(p; interval)
     x, y = _raster(st, interval; order)
     return x, y, Int32[]
 end
