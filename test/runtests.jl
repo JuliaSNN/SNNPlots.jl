@@ -36,6 +36,24 @@ SNNModels.@load_units
         @test ax1.limits[][2] == (0, 31) # limits set on ax1, not on the current axis
     end
 
+    @testset "raster keeps spike times far from 0" begin
+        # spikes 0.3 ms after 600 s, 2100 s and 24 h: the plotted x is the Float64 time
+        for offset_s in (0.0, 600.0, 2100.0, 86400.0)
+            t0 = offset_s * 1000
+            trains = [[t0 + 0.3, t0 + 10.1], [t0 + 20.7]]
+            fig, ax, plt = raster(trains, [t0, t0 + 100])      # Float64 trains
+            x = first.(plt[1][])
+            @test eltype(x) == Float64
+            @test sort(x) ≈ sort([t0 + 0.3, t0 + 10.1, t0 + 20.7]) atol = 1e-6
+            @test first(ax.limits[]) == (t0, t0 + 100)
+        end
+        # Float32 trains are still accepted
+        fig, ax, plt = raster([Float32[1, 2], Float32[3]], [0, 10])
+        @test length(plt[1][]) == 3
+        f = Figure(); ax = Axis(f[1, 1])
+        @test raster!(ax, [[1.0, 2.0], [3.0]], [0, 10]) !== nothing
+    end
+
     @testset "vecplot" begin
         P = IF(N = 3, name = "P")
         P.I .= 400pA
